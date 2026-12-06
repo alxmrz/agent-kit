@@ -23,7 +23,7 @@ import signal  # noqa: E402
 import stat  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 
-from kit import components, merge, render  # noqa: E402
+from kit import components, merge, openspec, render  # noqa: E402
 from kit.common import (  # noqa: E402
     PREFIX,
     KitError,
@@ -41,6 +41,7 @@ from kit.common import (  # noqa: E402
 
 KIT_ROOT = pathlib.Path(__file__).resolve().parent
 COMPONENTS_DIR = KIT_ROOT / "components"
+SNIPPETS_DIR = KIT_ROOT / "snippets"
 TEMPLATE = KIT_ROOT / "snippets" / "AGENTS.md.tmpl"
 BASE_GROUP = components.BASE_GROUP
 
@@ -72,6 +73,8 @@ def usage(version: str) -> None:
     print(f"  .opencode/agents/{PREFIX}_<имя>.md")
     print("  AGENTS.md              (только если его ещё нет)")
     print("  opencode.json          (instructions[] с правилами base и выбранных групп)")
+    print("  openspec/schemas/alxmrz_spec_schema/  (если openspec/ уже инициализирован)")
+    print("  openspec/config.yaml   (schema/context/rules/operations дополняются)")
 
 
 @dataclass
@@ -244,6 +247,117 @@ def install_opencode_json(project_dir: pathlib.Path, targets: list[str], dry_run
         print_instructions_hint(instructions)
 
 
+def install_openspec(project_dir: pathlib.Path, dry_run: bool) -> None:
+    """Локальная схема OpenSpec и дополнение `openspec/config.yaml`.
+
+    Без каталога `openspec/` шаг пропускается: структуру создаёт `openspec init`,
+    а kit не должен угадывать её раскладку. Схема kit-а перезаписывается при
+    обновлении, чужой `openspec/config.yaml` только дополняется.
+    """
+    step("OpenSpec")
+    openspec_dir = project_dir / "openspec"
+    if not openspec_dir.is_dir():
+        skip("openspec/ нет (сначала openspec init . --tools opencode)")
+        return
+    if _symlink_in_path(project_dir, "openspec") is not None:
+        warn("openspec/: это симлинк; kit не пишет через симлинки")
+        return
+
+    sources = openspec.schema_sources(SNIPPETS_DIR)
+    if not sources:
+        warn("OpenSpec: в kit-е нет файлов схемы, шаг пропущен")
+        return
+
+    # Симлинк на каталог схемы увёл бы запись за пределы проекта: схему не
+    # ставим, но конфиг дополняем — это другой файл.
+    link = _symlink_in_path(project_dir, openspec.SCHEMAS_REL)
+    if link is not None:
+        warn(f"{link}: это симлинк; схема не ставится")
+    else:
+        for source, rel in sources:
+            dst = project_dir / rel
+            if dst.is_symlink():
+                warn(f"{rel}: это симлинк; файл не перезаписывается")
+                continue
+            if dry_run:
+                action = "перезаписать" if dst.is_file() else "создать"
+                ok(f"{rel} (план: {action})")
+                continue
+            render.copy_file(source, dst, rel)
+            ok(rel)
+
+    install_openspec_config(project_dir, dry_run)
+
+
+def _symlink_in_path(project_dir: pathlib.Path, rel: str) -> str | None:
+    """Первое звено пути (относительно проекта), которое само является симлинком."""
+    current = project_dir
+    seen: list[str] = []
+    for part in rel.split("/"):
+        current = current / part
+        seen.append(part)
+        if current.is_symlink():
+            return "/".join(seen)
+    return None
+
+
+def install_openspec_config(project_dir: pathlib.Path, dry_run: bool) -> None:
+    """Дополнение `openspec/config.yaml` без изменения чужих ключей."""
+    template = openspec.template_text(SNIPPETS_DIR)
+    if template is None:
+        warn("OpenSpec: в kit-е нет шаблона config.yaml")
+        return
+    # Ссылки шаблона ведут на префиксованные пути проекта, как и у компонентов.
+    template = render.rewrite_refs(template)
+
+    target = project_dir / openspec.CONFIG_REL
+    if target.is_symlink():
+        skip(f"{openspec.CONFIG_REL} (симлинк; не трогаем)")
+        return
+    if target.is_dir():
+        warn(f"{openspec.CONFIG_REL}: это каталог, ожидался файл")
+        return
+
+    if not target.exists():
+        if dry_run:
+            ok(f"{openspec.CONFIG_REL} (план: создать)")
+            return
+        render.write_if_changed(target, template.encode("utf-8"), 0o644)
+        ok(f"{openspec.CONFIG_REL} (создан)")
+        return
+
+    try:
+        text = target.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        warn(f"{openspec.CONFIG_REL}: не удалось прочитать ({exc})")
+        return
+
+    result = openspec.merge_config(text, template)
+    if dry_run:
+        if result.text != text:
+            ok(f"{openspec.CONFIG_REL} (план: дополнить)")
+        else:
+            ok(f"{openspec.CONFIG_REL} (актуален)")
+        for message in result.warnings:
+            warn(message)
+        return
+
+    if result.text != text:
+        try:
+            mode = stat.S_IMODE(target.stat().st_mode)
+        except OSError:
+            mode = 0o644
+        render.write_if_changed(target, result.text.encode("utf-8"), mode)
+        for key in result.added:
+            log(f"        added: {key}")
+        ok(f"{openspec.CONFIG_REL} (дополнен)")
+    else:
+        ok(f"{openspec.CONFIG_REL} (актуален)")
+
+    for message in result.warnings:
+        warn(message)
+
+
 def cmd_install(options: Options, version: str) -> None:
     project = pathlib.Path(resolve_project_dir(options.project_dir or "."))
     step(f"agent-kit {version} -> {project}")
@@ -255,6 +369,7 @@ def cmd_install(options: Options, version: str) -> None:
     targets = install_components(project, groups, options.dry_run)
     install_agents_md(project, options.dry_run)
     install_opencode_json(project, targets, options.dry_run)
+    install_openspec(project, options.dry_run)
 
     step("Готово")
     if os.environ.get("AGENT_KIT_EPHEMERAL") == "1":

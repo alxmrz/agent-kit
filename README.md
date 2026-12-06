@@ -41,13 +41,17 @@ curl -fsSL https://raw.githubusercontent.com/alxmrz/agent-kit/main/bootstrap.sh 
 | Путь | Назначение |
 | --- | --- |
 | `.agents/rules/alxmrz_kit_general_rules.md` | общие правила написания кода |
+| `.agents/rules/alxmrz_kit_testing_rules.md` | правила написания тестов |
 | `.agents/rules/alxmrz_kit_php_rules.md` | PHP-специфика (группа `php`) |
+| `.agents/rules/alxmrz_kit_typescript_rules.md` | TypeScript-специфика (группа `ts`) |
 | `.agents/skills/alxmrz_kit_conventional-commit/` | скилл коммитов |
 | `.agents/skills/alxmrz_kit_spec-authoring/` | скилл спек и дизайна |
 | `.opencode/commands/alxmrz_kit_<имя>.md` | команды (когда появятся в группе) |
 | `.opencode/agents/alxmrz_kit_<имя>.md` | агенты (когда появятся в группе) |
 | `AGENTS.md` | создаётся один раз, если его нет |
 | `opencode.json` | `instructions[]` дополняется правилами base и выбранных групп |
+| `openspec/schemas/alxmrz_spec_schema/` | локальная схема OpenSpec, если `openspec/` уже есть |
+| `openspec/config.yaml` | `schema`, `context`, `rules`, `operations` дополняются |
 
 ## Группы
 
@@ -56,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/alxmrz/agent-kit/main/bootstrap.sh 
 `--with 'php, js'`. Неизвестная группа — ошибка до первой записи, в проект не попадает
 ничего.
 
-Доступные группы: `base`, `php`.
+Доступные группы: `base`, `php`, `ts`.
 
 ## Гарантии
 
@@ -65,16 +69,23 @@ curl -fsSL https://raw.githubusercontent.com/alxmrz/agent-kit/main/bootstrap.sh 
   Симлинки вместо kit-файлов отвергаются: запись никогда не уезжает за пределы проекта.
 - **Перезапись безусловная.** Файл с префиксом `alxmrz_kit_` всегда приводится к содержимому
   из `components/`. Правки в таких файлах не сохраняются — своё держите в файлах без префикса.
-- **Чужие файлы неприкосновенны.** Всё, что не имеет префикса `alxmrz_kit_`, не читается и не
-  перезаписывается. В `opencode.json` kit трогает только `instructions[]` и только дополняет его:
-  существующие записи, ключи и форматирование (отступ, CRLF, однострочный JSON) сохраняются.
-  `openspec/config.yaml` и `.gitignore` kit не трогает.
+- **Чужие файлы неприкосновенны.** Кроме двух конфигов, описанных ниже, всё, что не имеет
+  префикса `alxmrz_kit_`, не читается и не перезаписывается.
+- **OpenSpec — только дополнение.** Схема `openspec/schemas/alxmrz_spec_schema/` ставится, если
+  каталог `openspec/` уже инициализирован, и перезаписывается при обновлении. В
+  `openspec/config.yaml` kit дописывает отсутствующие блоки `schema`, `context`, `rules`,
+  `operations` и отсутствующие подразделы `rules`/`operations`; существующие значения,
+  порядок, комментарии, отступы и CRLF сохраняются. `schema:` у существующего конфига не
+  меняется никогда — kit печатает подсказку, как включить свою схему. Файл, который нельзя
+  дополнить построчно (`rules: {}`, список или скаляр в корне), не меняется, а подсказка
+  печатается. Чужие `openspec/schemas/*` и `.gitignore` не трогаются.
 - **В проекте не остаётся kit-а.** `bootstrap.sh` удаляет свой клон после успешной установки;
   каталога `.agent-kit/` в проекте нет, игнорировать в `.gitignore` нечего.
 - **Повторный запуск идемпотентен.** Если kit не менялся, диффа в git не будет.
 - **Правила подключены в `opencode.json`.** `instructions[]` получает пути правил `base` и всех
   выбранных групп. Если `opencode.json` нет — он создаётся; если в проекте есть `opencode.jsonc`
   или конфиг не разбирается как JSON, файл не трогается и печатаются пути для ручной вставки.
+  Существующие записи, ключи и форматирование (отступ, CRLF, однострочный JSON) сохраняются.
 
 ## Флаги
 
@@ -109,12 +120,16 @@ kit/render.py                 переписывание ссылок, атом�
 kit/merge.py                  дополнение instructions[] в opencode.json
 components/base/              всегда ставимая группа
 components/php/               языковая группа (--with php)
-snippets/                     шаблон AGENTS.md
+components/ts/                языковая группа (--with ts)
+snippets/AGENTS.md.tmpl       шаблон AGENTS.md
+snippets/openspec/            схема alxmrz_spec_schema и фрагмент config.yaml
+kit/openspec.py               установка схемы и дополнение config.yaml
 tests/support.py              помощники тестов: каталоги, CLI, снимки
 tests/test_common.py          юнит: пути и границы записи
 tests/test_components.py      юнит: группы и раскладка путей
 tests/test_render.py          юнит: ссылки и атомарная запись
 tests/test_merge.py           юнит: дополнение instructions[]
+tests/test_openspec.py        юнит: дополнение openspec/config.yaml
 tests/test_install.py         интеграция: установка через CLI
 tests/test_bootstrap.py       интеграция: bootstrap.sh и клон
 tests/smoke.py                запуск всех тестов (unittest)

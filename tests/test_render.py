@@ -24,6 +24,30 @@ class RewriteRefsTests(unittest.TestCase):
             f"см. .agents/rules/{PREFIX}_php_rules.md",
         )
 
+    def test_docs_typescript_rules(self) -> None:
+        self.assertEqual(
+            rewrite_refs("см. docs/typescript_rules.md"),
+            f"см. .agents/rules/{PREFIX}_typescript_rules.md",
+        )
+
+    def test_docs_testing_rules(self) -> None:
+        self.assertEqual(
+            rewrite_refs("см. docs/testing_rules.md"),
+            f"см. .agents/rules/{PREFIX}_testing_rules.md",
+        )
+
+    def test_bare_testing_rule_name(self) -> None:
+        self.assertEqual(
+            rewrite_refs("открой testing_rules.md"),
+            f"открой .agents/rules/{PREFIX}_testing_rules.md",
+        )
+
+    def test_bare_typescript_rule_name(self) -> None:
+        self.assertEqual(
+            rewrite_refs("открой typescript_rules.md"),
+            f"открой .agents/rules/{PREFIX}_typescript_rules.md",
+        )
+
     def test_bare_name_after_slash_not_rewritten(self) -> None:
         text = "other/general_rules.md"
         self.assertEqual(rewrite_refs(text), text)

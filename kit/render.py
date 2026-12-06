@@ -23,12 +23,28 @@ _REF_RULES = (
         f".agents/rules/{PREFIX}_php_rules.md",
     ),
     (
+        re.compile(r"docs/typescript_rules\.md"),
+        f".agents/rules/{PREFIX}_typescript_rules.md",
+    ),
+    (
+        re.compile(r"docs/testing_rules\.md"),
+        f".agents/rules/{PREFIX}_testing_rules.md",
+    ),
+    (
         re.compile(r"docs/general_rules\.md"),
         f".agents/rules/{PREFIX}_general_rules.md",
     ),
     (
         re.compile(r"(^|[^/.A-Za-z0-9_-])php_rules\.md", re.MULTILINE),
         rf"\1.agents/rules/{PREFIX}_php_rules.md",
+    ),
+    (
+        re.compile(r"(^|[^/.A-Za-z0-9_-])typescript_rules\.md", re.MULTILINE),
+        rf"\1.agents/rules/{PREFIX}_typescript_rules.md",
+    ),
+    (
+        re.compile(r"(^|[^/.A-Za-z0-9_-])testing_rules\.md", re.MULTILINE),
+        rf"\1.agents/rules/{PREFIX}_testing_rules.md",
     ),
     (
         re.compile(r"(^|[^/.A-Za-z0-9_-])general_rules\.md", re.MULTILINE),
@@ -89,19 +105,26 @@ def copy_component(
     Права доступа берутся у источника: у `scripts/` рядом со `SKILL.md` они
     бывают исполняемыми.
     """
-    source = components_dir / src
-    target = project_dir / dst
-    refuse_symlink(target, dst)
+    copy_file(components_dir / src, project_dir / dst, dst, source_label=src)
 
+
+def copy_file(
+    source: pathlib.Path,
+    target: pathlib.Path,
+    label: str,
+    source_label: str = "",
+) -> None:
+    """Скопировать файл с переписанными ссылками и правами источника."""
+    refuse_symlink(target, label)
     try:
         data = source.read_bytes()
     except OSError:
-        die(f"не удалось прочитать {src}")
+        die(f"не удалось прочитать {source_label or source}")
 
     rendered = rewrite_refs(data.decode("utf-8")).encode("utf-8")
     try:
         mode = stat.S_IMODE(source.stat().st_mode)
     except OSError:
-        die(f"не удалось прочитать {src}")
+        die(f"не удалось прочитать {source_label or source}")
 
     write_if_changed(target, rendered, mode)

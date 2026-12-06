@@ -21,6 +21,7 @@ from tests.support import (
     run_kit,
     snapshot,
 )
+from kit.render import rewrite_refs
 
 
 class InstallTestCase(TempDirTestCase):
@@ -54,6 +55,29 @@ class BaseInstallTests(InstallTestCase):
         self.assertTrue((skill / "SKILL.md").is_file())
         self.assertTrue((skill / "references/traceability.md").is_file())
 
+    def test_installs_testing_rules_by_default(self) -> None:
+        self.assert_ok(self.install())
+        self.assertTrue(self.rule("testing_rules").is_file())
+
+    def test_testing_rules_wired_into_instructions(self) -> None:
+        self.assert_ok(self.install())
+        data = read_json(self.project / "opencode.json")
+        self.assertIn(f"./.agents/rules/{PREFIX}_testing_rules.md", data["instructions"])
+
+    def test_testing_rules_link_general_rule(self) -> None:
+        self.assert_ok(self.install())
+        self.assertIn(
+            f"{PREFIX}_general_rules",
+            self.rule("testing_rules").read_text(encoding="utf-8"),
+        )
+
+    def test_general_rules_point_to_testing_rules(self) -> None:
+        self.assert_ok(self.install())
+        self.assertIn(
+            f"{PREFIX}_testing_rules",
+            self.rule("general_rules").read_text(encoding="utf-8"),
+        )
+
     def test_php_group_not_installed_by_default(self) -> None:
         self.assert_ok(self.install())
         self.assertFalse(self.rule("php_rules").exists())
@@ -71,6 +95,7 @@ class BaseInstallTests(InstallTestCase):
     def test_config_has_no_unselected_group(self) -> None:
         self.assert_ok(self.install())
         self.assertNotIn("php_rules", self.config_text())
+        self.assertNotIn("typescript_rules", self.config_text())
 
     def test_creates_agents_md(self) -> None:
         self.assert_ok(self.install())
@@ -108,7 +133,8 @@ class OverwriteTests(InstallTestCase):
     def test_content_matches_source(self) -> None:
         self.assert_ok(self.install())
         source = KIT_ROOT / "components/base/rules/general_rules.md"
-        self.assertEqual(self.rule("general_rules").read_bytes(), source.read_bytes())
+        expected = rewrite_refs(source.read_text(encoding="utf-8")).encode("utf-8")
+        self.assertEqual(self.rule("general_rules").read_bytes(), expected)
 
     def test_reports_overwrite(self) -> None:
         self.assert_ok(self.install())
@@ -129,6 +155,185 @@ class IdempotencyTests(InstallTestCase):
         self.assertFalse((self.project / ".gitignore").exists())
 
 
+class OpenSpecTests(InstallTestCase):
+    """Схема и config.yaml: ставятся только в инициализированный OpenSpec."""
+
+    def openspec_dir(self) -> pathlib.Path:
+        directory = self.project / "openspec"
+        directory.mkdir(exist_ok=True)
+        return directory
+
+    def schema_yaml(self) -> pathlib.Path:
+        return self.project / "openspec/schemas/alxmrz_spec_schema/schema.yaml"
+
+    def config_path(self) -> pathlib.Path:
+        return self.project / "openspec/config.yaml"
+
+    def test_skips_without_openspec_dir(self) -> None:
+        result = self.install()
+        self.assert_ok(result)
+        self.assertFalse((self.project / "openspec").exists())
+        self.assertIn("openspec init", result.stdout)
+
+    def test_installs_schema_and_templates(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        self.assertTrue(self.schema_yaml().is_file())
+        templates = self.project / "openspec/schemas/alxmrz_spec_schema/templates"
+        for name in ("proposal.md", "spec.md", "design.md", "tasks.md"):
+            self.assertTrue((templates / name).is_file(), name)
+
+    def test_schema_is_valid_yaml_with_own_name(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        text = self.schema_yaml().read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("name: alxmrz_spec_schema\n"))
+
+    def test_schema_has_no_game_mentions(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        root = self.project / "openspec/schemas/alxmrz_spec_schema"
+        for path in sorted(root.rglob("*.md")) + [root / "schema.yaml"]:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("npm run tests", text, path.name)
+            self.assertNotIn("DESIGN-DOC", text, path.name)
+            self.assertNotIn("в игре", text, path.name)
+
+    def test_creates_config_when_missing(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn("schema: alxmrz_spec_schema", text)
+        self.assertIn("rules:", text)
+        self.assertIn("operations:", text)
+        self.assertIn(f"{PREFIX}_spec-authoring", text)
+
+    def test_config_keeps_own_schema(self) -> None:
+        self.openspec_dir()
+        self.config_path().write_text(
+            'schema: spec-driven\n\n# моё\nrules:\n  proposal:\n    - "моё правило"\n',
+            encoding="utf-8",
+        )
+        result = self.install()
+        self.assert_ok(result)
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn("schema: spec-driven", text)
+        self.assertNotIn("schema: alxmrz_spec_schema", text)
+        self.assertIn('# моё', text)
+        self.assertIn('- "моё правило"', text)
+        self.assertIn("  specs:", text)
+        self.assertIn("operations:", text)
+        self.assertIn("schema: alxmrz_spec_schema", result.stderr + result.stdout)
+
+    def test_config_appends_missing_blocks_only(self) -> None:
+        self.openspec_dir()
+        self.config_path().write_text(
+            "schema: alxmrz_spec_schema\ncontext: |\n  своё\n",
+            encoding="utf-8",
+        )
+        self.assert_ok(self.install())
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn("своё", text)
+        self.assertNotIn("два читателя артефактов", text)
+        self.assertIn("rules:", text)
+
+    def test_config_appended_context_uses_prefixed_skill(self) -> None:
+        self.openspec_dir()
+        self.config_path().write_text("schema: alxmrz_spec_schema\n", encoding="utf-8")
+        self.assert_ok(self.install())
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn(f".agents/skills/{PREFIX}_spec-authoring", text)
+        self.assertIn("context:", text)
+
+    def test_config_created_uses_prefixed_skill(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn(f".agents/skills/{PREFIX}_spec-authoring", text)
+        self.assertNotIn("alxmrz_kit_alxmrz_kit", text)
+
+    def test_foreign_schema_dir_untouched(self) -> None:
+        other = self.project / "openspec/schemas/other"
+        other.mkdir(parents=True)
+        (other / "schema.yaml").write_text("name: other\n", encoding="utf-8")
+        self.assert_ok(self.install())
+        self.assertEqual((other / "schema.yaml").read_text(encoding="utf-8"), "name: other\n")
+
+    def test_second_run_keeps_config_bytes(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        before = self.config_path().read_bytes()
+        self.assert_ok(self.install())
+        self.assertEqual(self.config_path().read_bytes(), before)
+
+    def test_crlf_config_preserved(self) -> None:
+        self.openspec_dir()
+        self.config_path().write_bytes(b'schema: mvp\r\nrules:\r\n  proposal:\r\n    - "x"\r\n')
+        self.assert_ok(self.install())
+        raw = self.config_path().read_bytes()
+        self.assertIn(b"\r\n", raw)
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        self.assertIn(b"  specs:\r\n", raw)
+
+    def test_dry_run_writes_nothing(self) -> None:
+        self.openspec_dir()
+        result = self.install("--dry-run")
+        self.assert_ok(result)
+        self.assertFalse(self.schema_yaml().exists())
+        self.assertFalse(self.config_path().exists())
+        self.assertIn("openspec/schemas", result.stdout)
+        self.assertIn("config.yaml", result.stdout)
+
+    def test_config_symlink_not_followed(self) -> None:
+        self.openspec_dir()
+        victim = self.tmp / "config-victim.yaml"
+        victim.write_text("НЕ ТРОГАТЬ\n", encoding="utf-8")
+        self.config_path().symlink_to(victim)
+        result = self.install()
+        self.assert_ok(result)
+        self.assertEqual(victim.read_text(encoding="utf-8"), "НЕ ТРОГАТЬ\n")
+        self.assertTrue(self.schema_yaml().is_file())
+        self.assertIn("симлинк", result.stdout + result.stderr)
+
+    def test_openspec_symlink_not_followed(self) -> None:
+        outside = self.new_dir("outside-openspec")
+        (self.project / "openspec").symlink_to(outside)
+        result = self.install()
+        self.assert_ok(result)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertIn("симлинк", result.stdout + result.stderr)
+
+    def test_schema_symlink_skips_schema_but_merges_config(self) -> None:
+        schemas = self.openspec_dir() / "schemas"
+        outside = self.new_dir("outside-schemas")
+        schemas.mkdir()
+        (schemas / "alxmrz_spec_schema").symlink_to(outside)
+        self.config_path().write_text(
+            'schema: mvp\nrules:\n  proposal:\n    - "моё"\n',
+            encoding="utf-8",
+        )
+        result = self.install()
+        self.assert_ok(result)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertIn("симлинк", result.stdout + result.stderr)
+        self.assertIn("схема не ставится", result.stdout + result.stderr)
+        text = self.config_path().read_text(encoding="utf-8")
+        self.assertIn('- "моё"', text)
+        self.assertIn("  specs:", text)
+
+    def test_schema_file_symlink_not_overwritten(self) -> None:
+        self.openspec_dir()
+        self.assert_ok(self.install())
+        victim = self.tmp / "schema-victim.yaml"
+        victim.write_text("НЕ ТРОГАТЬ\n", encoding="utf-8")
+        self.schema_yaml().unlink()
+        self.schema_yaml().symlink_to(victim)
+        result = self.install()
+        self.assert_ok(result)
+        self.assertEqual(victim.read_text(encoding="utf-8"), "НЕ ТРОГАТЬ\n")
+        self.assertIn("симлинк", result.stdout + result.stderr)
+
+
 class ForeignFilesTests(InstallTestCase):
     def test_foreign_skill_preserved(self) -> None:
         own = self.project / ".agents/skills/spec-authoring/SKILL.md"
@@ -136,7 +341,9 @@ class ForeignFilesTests(InstallTestCase):
         own.write_text("---\nname: my-own-spec\n---\nМОЁ\n", encoding="utf-8")
         self.assert_ok(self.install())
         self.assertEqual(own.read_text(encoding="utf-8"), "---\nname: my-own-spec\n---\nМОЁ\n")
-        self.assertTrue((self.project / f".agents/skills/{PREFIX}_spec-authoring/SKILL.md").is_file())
+        self.assertTrue(
+            (self.project / f".agents/skills/{PREFIX}_spec-authoring/SKILL.md").is_file()
+        )
 
     def test_foreign_rule_preserved(self) -> None:
         own = self.project / ".agents/rules/general_rules.md"
@@ -153,9 +360,24 @@ class GroupsTests(InstallTestCase):
         self.assertTrue(self.rule("php_rules").is_file())
         self.assertTrue(self.rule("general_rules").is_file())
 
+    def test_with_ts_adds_group_and_base(self) -> None:
+        self.assert_ok(self.install("--with", "ts"))
+        self.assertTrue(self.rule("typescript_rules").is_file())
+        self.assertTrue(self.rule("general_rules").is_file())
+
+    def test_ts_group_not_installed_by_default(self) -> None:
+        self.assert_ok(self.install())
+        self.assertFalse(self.rule("typescript_rules").exists())
+
     def test_php_rule_links_general_rule(self) -> None:
         self.assert_ok(self.install("--with", "php"))
         self.assertIn(f"{PREFIX}_general_rules", self.rule("php_rules").read_text(encoding="utf-8"))
+
+    def test_ts_rule_links_general_rule(self) -> None:
+        self.assert_ok(self.install("--with", "ts"))
+        self.assertIn(
+            f"{PREFIX}_general_rules", self.rule("typescript_rules").read_text(encoding="utf-8")
+        )
 
     def test_with_spaces_and_commas(self) -> None:
         self.assert_ok(self.install("--with", " php , "))
@@ -179,7 +401,7 @@ class GroupsTests(InstallTestCase):
     def test_unknown_group_fails(self) -> None:
         result = self.install("--with", "nope")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("есть: base php", result.stdout + result.stderr)
+        self.assertIn("есть: base php ts", result.stdout + result.stderr)
 
     def test_unknown_group_writes_nothing(self) -> None:
         self.install("--with", "nope")
@@ -302,7 +524,10 @@ class AgentsMdTests(InstallTestCase):
         with (self.project / "AGENTS.md").open("a", encoding="utf-8") as handle:
             handle.write("\nправка\n")
         self.assert_ok(self.install())
-        self.assertIn("правка", (self.project / "AGENTS.md").read_text(encoding="utf-8").splitlines())
+        self.assertIn(
+            "правка",
+            (self.project / "AGENTS.md").read_text(encoding="utf-8").splitlines(),
+        )
 
     def test_symlink_not_followed(self) -> None:
         victim = self.tmp / "victim-agents.md"
@@ -387,7 +612,7 @@ class CliTests(TempDirTestCase):
         result = run_install("--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn("Использование:", result.stdout)
-        self.assertIn("доступны: base php", result.stdout)
+        self.assertIn("доступны: base php ts", result.stdout)
 
     def test_unknown_flag_fails(self) -> None:
         result = run_install("--nope")

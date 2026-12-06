@@ -85,6 +85,14 @@ each file lands, and the safety rules that keep the copy inside the project and 
 - **WHEN** файл группы `php` содержит ссылку `docs/general_rules.md`
 - **THEN** в проекте эта ссылка указывает на `.agents/rules/alxmrz_kit_general_rules.md`
 
+#### Scenario: Ссылка на TypeScript-правило
+- **WHEN** файл компонента содержит ссылку `docs/typescript_rules.md`
+- **THEN** в проекте эта ссылка указывает на `.agents/rules/alxmrz_kit_typescript_rules.md`
+
+#### Scenario: Ссылка на правило тестов
+- **WHEN** файл компонента содержит ссылку `docs/testing_rules.md`
+- **THEN** в проекте эта ссылка указывает на `.agents/rules/alxmrz_kit_testing_rules.md`
+
 #### Scenario: Ссылка на скилл
 - **WHEN** файл компонента содержит ссылку `.agents/skills/spec-authoring`
 - **THEN** в проекте она указывает на `.agents/skills/alxmrz_kit_spec-authoring`
