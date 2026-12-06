@@ -55,8 +55,8 @@ each file lands, and the safety rules that keep the copy inside the project and 
 | `agents/<имя>.md` | `.opencode/agents/alxmrz_kit_<имя>.md` |
 
 #### Scenario: Скилл со вспомогательными файлами
-- **WHEN** в группе есть `skills/spec-authoring/SKILL.md` и `skills/spec-authoring/references/x.md`
-- **THEN** в проекте появляются `.agents/skills/alxmrz_kit_spec-authoring/SKILL.md` и `.agents/skills/alxmrz_kit_spec-authoring/references/x.md`
+- **WHEN** в группе есть `skills/sample-skill/SKILL.md` и `skills/sample-skill/references/x.md`
+- **THEN** в проекте появляются `.agents/skills/alxmrz_kit_sample-skill/SKILL.md` и `.agents/skills/alxmrz_kit_sample-skill/references/x.md`
 
 #### Scenario: Команда и агент
 - **WHEN** в группе есть `commands/review.md` и `agents/reviewer.md`
@@ -73,8 +73,8 @@ each file lands, and the safety rules that keep the copy inside the project and 
 - **THEN** файл содержит исходное содержимое из `components/`, а правка исчезает
 
 #### Scenario: Файл без префикса
-- **WHEN** в проекте есть `.agents/skills/spec-authoring/SKILL.md`, не созданный kit-ом
-- **THEN** установка его не читает и не изменяет, а рядом появляется `.agents/skills/alxmrz_kit_spec-authoring/SKILL.md`
+- **WHEN** в проекте есть `.agents/skills/conventional-commit/SKILL.md`, не созданный kit-ом
+- **THEN** установка его не читает и не изменяет, а рядом появляется `.agents/skills/alxmrz_kit_conventional-commit/SKILL.md`
 
 ### Requirement: Подстановка ссылок в поставляемых файлах
 
@@ -92,10 +92,6 @@ each file lands, and the safety rules that keep the copy inside the project and 
 #### Scenario: Ссылка на правило тестов
 - **WHEN** файл компонента содержит ссылку `docs/testing_rules.md`
 - **THEN** в проекте эта ссылка указывает на `.agents/rules/alxmrz_kit_testing_rules.md`
-
-#### Scenario: Ссылка на скилл
-- **WHEN** файл компонента содержит ссылку `.agents/skills/spec-authoring`
-- **THEN** в проекте она указывает на `.agents/skills/alxmrz_kit_spec-authoring`
 
 ### Requirement: Границы записи
 

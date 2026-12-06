@@ -23,11 +23,10 @@
   `instructions[]` файла `opencode.json`; здесь они не повторяются.
 - Правила написания тестов — `.agents/rules/alxmrz_kit_testing_rules.md` (тоже подключены в
   `instructions[]`).
-- Правила написания артефактов (`proposal.md`, `spec.md`, `design.md`, `tasks.md`) —
-  скилл `alxmrz_kit_spec-authoring`. Загружайте перед работой над спекой.
-- Формат артефактов OpenSpec задаёт схема `openspec/schemas/alxmrz_spec_schema/` и блоки
-  `context`/`rules`/`operations` в `openspec/config.yaml`. Чтобы схема включилась, в конфиге
-  должно стоять `schema: alxmrz_spec_schema`.
+- Правила и формат артефактов OpenSpec задают схема `openspec/schemas/alxmrz_spec_schema/`,
+  подсказки `openspec instructions <artifact-id>` и блоки `context`/`rules`/`operations` в
+  `openspec/config.yaml`. Перед работой над спекой выполните `openspec instructions`. Чтобы
+  схема включилась, в конфиге должно стоять `schema: alxmrz_spec_schema`.
 
 ## 4. Layout / wiring
 

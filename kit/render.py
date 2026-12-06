@@ -50,10 +50,6 @@ _REF_RULES = (
         re.compile(r"(^|[^/.A-Za-z0-9_-])general_rules\.md", re.MULTILINE),
         rf"\1.agents/rules/{PREFIX}_general_rules.md",
     ),
-    (
-        re.compile(r"\.agents/skills/spec-authoring"),
-        f".agents/skills/{PREFIX}_spec-authoring",
-    ),
 )
 
 

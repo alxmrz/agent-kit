@@ -15,7 +15,7 @@ python3 tests/smoke.py
 ```
 
 `python3 tests/smoke.py` — единственная точка входа: обычный `unittest` по модулям `tests/`
-(218 тестов, ~9 с). `tests/smoke.py` только собирает и запускает их; `python3 tests/smoke.py
+(217 тестов, ~5 с). `tests/smoke.py` только собирает и запускает их; `python3 tests/smoke.py
 test_merge` гоняет один модуль, `python3 -m unittest discover -s tests -t .` — то же без
 обёртки. Юнит-тесты `kit/` (`test_common`, `test_components`, `test_render`, `test_merge`,
 `test_openspec`) не
@@ -84,7 +84,7 @@ JSON) сохраняются; повторный запуск файл не тр
 ## Правила правки компонентов
 
 - В `components/` ссылки пишите в **исходном** виде: `docs/general_rules.md`,
-  `docs/php_rules.md`, `docs/testing_rules.md`, `.agents/skills/spec-authoring`. Префикс и
+  `docs/php_rules.md`, `docs/testing_rules.md`. Префикс и
   реальные пути подставит `kit/render.py`; если написать `alxmrz_kit_...` вручную, получится
   двойной префикс. В `snippets/openspec/` те же правила: церемония ссылок одна.
 - Новый компонент = файл в нужном подкаталоге группы (`rules/`, `skills/<id>/`, `commands/`,

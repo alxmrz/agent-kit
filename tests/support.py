@@ -141,8 +141,8 @@ def build_components(root: pathlib.Path) -> pathlib.Path:
         "base/rules/.gitkeep": "",
         "base/commands/review.md": "---\ndescription: review\n---\nСделай ревью.\n",
         "base/agents/reviewer.md": "---\ndescription: reviewer\n---\nТы ревьюер.\n",
-        "base/skills/spec-authoring/SKILL.md": "---\nname: spec-authoring\n---\n",
-        "base/skills/spec-authoring/references/trace.md": "# trace\n",
+        "base/skills/sample-skill/SKILL.md": "---\nname: sample-skill\n---\n",
+        "base/skills/sample-skill/references/trace.md": "# trace\n",
         "php/rules/php_rules.md": "# php\n",
     }
     for rel, text in files.items():

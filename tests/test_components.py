@@ -44,8 +44,8 @@ class ListSourcesTests(TempDirTestCase):
                 "base/agents/reviewer.md",
                 "base/commands/review.md",
                 "base/rules/general_rules.md",
-                "base/skills/spec-authoring/SKILL.md",
-                "base/skills/spec-authoring/references/trace.md",
+                "base/skills/sample-skill/SKILL.md",
+                "base/skills/sample-skill/references/trace.md",
             ],
         )
 
@@ -86,20 +86,20 @@ class TargetPathTests(unittest.TestCase):
 
     def test_skill_entry(self) -> None:
         self.assertEqual(
-            components.target_path("kit", "base/skills/spec-authoring/SKILL.md"),
-            ".agents/skills/kit_spec-authoring/SKILL.md",
+            components.target_path("kit", "base/skills/sample-skill/SKILL.md"),
+            ".agents/skills/kit_sample-skill/SKILL.md",
         )
 
     def test_skill_resource(self) -> None:
         self.assertEqual(
-            components.target_path("kit", "base/skills/spec-authoring/references/trace.md"),
-            ".agents/skills/kit_spec-authoring/references/trace.md",
+            components.target_path("kit", "base/skills/sample-skill/references/trace.md"),
+            ".agents/skills/kit_sample-skill/references/trace.md",
         )
 
     def test_skill_directory_without_file(self) -> None:
         self.assertEqual(
-            components.target_path("kit", "base/skills/spec-authoring"),
-            ".agents/skills/kit_spec-authoring",
+            components.target_path("kit", "base/skills/sample-skill"),
+            ".agents/skills/kit_sample-skill",
         )
 
     def test_nested_rule_rejected(self) -> None:

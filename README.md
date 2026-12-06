@@ -45,7 +45,6 @@ curl -fsSL https://raw.githubusercontent.com/alxmrz/agent-kit/main/bootstrap.sh 
 | `.agents/rules/alxmrz_kit_php_rules.md` | PHP-специфика (группа `php`) |
 | `.agents/rules/alxmrz_kit_typescript_rules.md` | TypeScript-специфика (группа `ts`) |
 | `.agents/skills/alxmrz_kit_conventional-commit/` | скилл коммитов |
-| `.agents/skills/alxmrz_kit_spec-authoring/` | скилл спек и дизайна |
 | `.opencode/commands/alxmrz_kit_<имя>.md` | команды (когда появятся в группе) |
 | `.opencode/agents/alxmrz_kit_<имя>.md` | агенты (когда появятся в группе) |
 | `AGENTS.md` | создаётся один раз, если его нет |

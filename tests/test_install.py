@@ -49,11 +49,10 @@ class BaseInstallTests(InstallTestCase):
         self.assert_ok(self.install())
         self.assertTrue(self.rule("general_rules").is_file())
 
-    def test_installs_skill_with_resource(self) -> None:
+    def test_installs_skill(self) -> None:
         self.assert_ok(self.install())
-        skill = self.project / f".agents/skills/{PREFIX}_spec-authoring"
+        skill = self.project / f".agents/skills/{PREFIX}_conventional-commit"
         self.assertTrue((skill / "SKILL.md").is_file())
-        self.assertTrue((skill / "references/traceability.md").is_file())
 
     def test_installs_testing_rules_by_default(self) -> None:
         self.assert_ok(self.install())
@@ -206,7 +205,7 @@ class OpenSpecTests(InstallTestCase):
         self.assertIn("schema: alxmrz_spec_schema", text)
         self.assertIn("rules:", text)
         self.assertIn("operations:", text)
-        self.assertIn(f"{PREFIX}_spec-authoring", text)
+        self.assertIn("openspec instructions", text)
 
     def test_config_keeps_own_schema(self) -> None:
         self.openspec_dir()
@@ -237,19 +236,19 @@ class OpenSpecTests(InstallTestCase):
         self.assertNotIn("два читателя артефактов", text)
         self.assertIn("rules:", text)
 
-    def test_config_appended_context_uses_prefixed_skill(self) -> None:
+    def test_config_appended_context_mentions_instructions(self) -> None:
         self.openspec_dir()
         self.config_path().write_text("schema: alxmrz_spec_schema\n", encoding="utf-8")
         self.assert_ok(self.install())
         text = self.config_path().read_text(encoding="utf-8")
-        self.assertIn(f".agents/skills/{PREFIX}_spec-authoring", text)
+        self.assertIn("openspec instructions", text)
         self.assertIn("context:", text)
 
-    def test_config_created_uses_prefixed_skill(self) -> None:
+    def test_config_created_context_mentions_instructions(self) -> None:
         self.openspec_dir()
         self.assert_ok(self.install())
         text = self.config_path().read_text(encoding="utf-8")
-        self.assertIn(f".agents/skills/{PREFIX}_spec-authoring", text)
+        self.assertIn("openspec instructions", text)
         self.assertNotIn("alxmrz_kit_alxmrz_kit", text)
 
     def test_foreign_schema_dir_untouched(self) -> None:
@@ -336,13 +335,13 @@ class OpenSpecTests(InstallTestCase):
 
 class ForeignFilesTests(InstallTestCase):
     def test_foreign_skill_preserved(self) -> None:
-        own = self.project / ".agents/skills/spec-authoring/SKILL.md"
+        own = self.project / ".agents/skills/conventional-commit/SKILL.md"
         own.parent.mkdir(parents=True)
-        own.write_text("---\nname: my-own-spec\n---\nМОЁ\n", encoding="utf-8")
+        own.write_text("---\nname: my-own-commit\n---\nМОЁ\n", encoding="utf-8")
         self.assert_ok(self.install())
-        self.assertEqual(own.read_text(encoding="utf-8"), "---\nname: my-own-spec\n---\nМОЁ\n")
+        self.assertEqual(own.read_text(encoding="utf-8"), "---\nname: my-own-commit\n---\nМОЁ\n")
         self.assertTrue(
-            (self.project / f".agents/skills/{PREFIX}_spec-authoring/SKILL.md").is_file()
+            (self.project / f".agents/skills/{PREFIX}_conventional-commit/SKILL.md").is_file()
         )
 
     def test_foreign_rule_preserved(self) -> None:

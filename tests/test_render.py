@@ -68,12 +68,6 @@ class RewriteRefsTests(unittest.TestCase):
         text = "my_general_rules.md"
         self.assertEqual(rewrite_refs(text), text)
 
-    def test_skill_reference(self) -> None:
-        self.assertEqual(
-            rewrite_refs("см. .agents/skills/spec-authoring"),
-            f"см. .agents/skills/{PREFIX}_spec-authoring",
-        )
-
     def test_crlf_preserved(self) -> None:
         rendered = rewrite_refs("a\r\ndocs/general_rules.md\r\n")
         self.assertIn("\r\n", rendered)
