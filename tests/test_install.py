@@ -101,6 +101,8 @@ class BaseInstallTests(InstallTestCase):
         text = (self.project / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("{{", text)
         self.assertIn(f"{PREFIX}_general_rules.md", text)
+        self.assertIn(f"{PREFIX}_testing_rules.md", text)
+        self.assertIn("Приоритет правил", text)
         self.assertIn("instructions[]", text)
 
     def test_does_not_create_gitignore(self) -> None:

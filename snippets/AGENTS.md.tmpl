@@ -23,6 +23,12 @@
   `instructions[]` файла `opencode.json`; здесь они не повторяются.
 - Правила написания тестов — `.agents/rules/alxmrz_kit_testing_rules.md` (тоже подключены в
   `instructions[]`).
+- **Приоритет правил.** Правила языка (`.agents/rules/alxmrz_kit_<язык>_rules.md`) и правила
+  тестов (`.agents/rules/alxmrz_kit_testing_rules.md`) важнее правила «следуй стилю
+  окружающего кода» из `general_rules`. Если окружающий код противоречит правилу (например, у
+  методов нет модификаторов доступа) — это дефект кода, а не образец для копирования: правится
+  код, а не правило. Линтер проекта — тот же контракт в исполняемом виде; его замечания
+  обязательны к исправлению.
 - Правила и формат артефактов OpenSpec задают схема `openspec/schemas/alxmrz_spec_schema/`,
   подсказки `openspec instructions <artifact-id>` и блоки `context`/`rules`/`operations` в
   `openspec/config.yaml`. Перед работой над спекой выполните `openspec instructions`. Чтобы
